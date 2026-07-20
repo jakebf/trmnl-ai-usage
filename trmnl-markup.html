@@ -1,0 +1,108 @@
+<div class="layout layout--col gap--large">
+  <div class="grid">
+    <div class="row">
+      <div style="display: flex; align-items: stretch; gap: 28px; width: 100%;">
+        <div class="item" style="flex: 0 0 62%; min-width: 0;">
+          <div class="content" style="width: 100%; max-width: none; flex: 1;">
+            <span class="label label--inverted">CLAUDE CODE</span>
+            <span class="value value--large value--tnums">{{ claude.windows.weekly.used_percent | default: "—" }}%</span>
+            <span class="label">weekly · all models used</span>
+            <div class="progress-bar progress-bar--large" style="width: 100%;">
+              <div class="track" style="position: relative;">
+                <div class="fill" style="width: {{ claude.windows.weekly.used_percent | default: 0 }}%;"></div>
+                {% if claude.windows.weekly.elapsed_percent %}
+                  <div style="position: absolute; left: calc({{ claude.windows.weekly.elapsed_percent }}% - 4px); top: 0; bottom: 0; width: 5px; background: white; border-left: 2px solid black; border-right: 2px solid black; z-index: 2;"></div>
+                {% endif %}
+              </div>
+            </div>
+            <span class="value value--xsmall">
+              resets
+              {% if claude.windows.weekly.reset_countdown %}
+                {{ claude.windows.weekly.reset_countdown }} ·
+              {% endif %}
+              {{ claude.windows.weekly.reset_friendly | default: "—" }}
+              {% if claude.windows.weekly.pace_short %}
+                <span class="description" style="display: inline; margin-left: 6px;">· {{ claude.windows.weekly.pace_short }}</span>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; justify-content: center; gap: 22px; flex: 1; min-width: 0;">
+          <div style="width: 100%; min-width: 0;">
+            <span class="label">5-HOUR · {{ claude.windows.five_hour.used_percent | default: "—" }}% USED</span>
+            <div class="progress-bar progress-bar--small" style="width: 100%;">
+              <div class="track">
+                <div class="fill" style="width: {{ claude.windows.five_hour.used_percent | default: 0 }}%;"></div>
+              </div>
+            </div>
+            <span class="description">resets {{ claude.windows.five_hour.reset_compact | default: "—" }}</span>
+          </div>
+
+          <div style="width: 100%; min-width: 0;">
+            <span class="label">FABLE WEEKLY · {{ claude.windows.fable_weekly.used_percent | default: "—" }}% USED</span>
+            <div class="progress-bar progress-bar--small" style="width: 100%;">
+              <div class="track" style="position: relative;">
+                <div class="fill" style="width: {{ claude.windows.fable_weekly.used_percent | default: 0 }}%;"></div>
+                {% if claude.windows.fable_weekly.elapsed_percent %}
+                  <div style="position: absolute; left: calc({{ claude.windows.fable_weekly.elapsed_percent }}% - 4px); top: 0; bottom: 0; width: 5px; background: white; border-left: 2px solid black; border-right: 2px solid black; z-index: 2;"></div>
+                {% endif %}
+              </div>
+            </div>
+            <span class="description">resets {{ claude.windows.fable_weekly.reset_compact | default: "—" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="grid">
+    <div class="row">
+      <div style="display: flex; align-items: stretch; gap: 28px; width: 100%;">
+        <div class="item" style="flex: 0 0 62%; min-width: 0;">
+          <div class="content" style="width: 100%; max-width: none; flex: 1;">
+            <span class="label label--inverted">CODEX</span>
+            <span class="value value--large value--tnums">{{ codex.windows.current.used_percent | default: "—" }}%</span>
+            <span class="label">weekly quota used</span>
+            <div class="progress-bar progress-bar--large" style="width: 100%;">
+              <div class="track" style="position: relative;">
+                <div class="fill" style="width: {{ codex.windows.current.used_percent | default: 0 }}%;"></div>
+                {% if codex.windows.current.elapsed_percent %}
+                  <div style="position: absolute; left: calc({{ codex.windows.current.elapsed_percent }}% - 4px); top: 0; bottom: 0; width: 5px; background: white; border-left: 2px solid black; border-right: 2px solid black; z-index: 2;"></div>
+                {% endif %}
+              </div>
+            </div>
+            <span class="value value--xsmall">
+              resets
+              {% if codex.windows.current.reset_countdown %}
+                {{ codex.windows.current.reset_countdown }} ·
+              {% endif %}
+              {{ codex.windows.current.reset_friendly | default: "—" }}
+              {% if codex.windows.current.pace_short %}
+                <span class="description" style="display: inline; margin-left: 6px;">· {{ codex.windows.current.pace_short }}</span>
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        <div class="item" style="flex: 1; min-width: 0; display: flex; align-items: center;">
+          <div class="content" style="width: 100%; max-width: none; flex: 1;">
+            <span class="label">RESET CREDITS</span>
+            <span class="value value--small value--tnums">{{ codex.usage_resets.available_count | default: "—" }}</span>
+            <span class="label">available</span>
+            {% if codex.usage_resets.next_expires_at %}
+              <span class="description">first expires {{ codex.usage_resets.next_expires_at | date: "%b %-d" }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="title_bar">
+  <span class="title">AI Usage · Used</span>
+  <span class="instance">{{ generated_at_friendly | default: "—" }}</span>
+</div>

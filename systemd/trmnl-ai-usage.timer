@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh TRMNL AI quota meters every 15 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Persistent=true
+Unit=trmnl-ai-usage.service
+
+[Install]
+WantedBy=timers.target

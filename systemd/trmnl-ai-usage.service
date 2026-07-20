@@ -1,0 +1,6 @@
+[Unit]
+Description=Publish Claude Code and Codex quota meters to TRMNL
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/trmnl-ai-usage/usage_meter.py
