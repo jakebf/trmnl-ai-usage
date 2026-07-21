@@ -3,6 +3,8 @@
 A small, dependency-free Python publisher that displays Claude Code and
 Codex/ChatGPT quota usage on a TRMNL e-ink screen.
 
+![TRMNL AI Usage dashboard on a white TRMNL OG](docs/trmnl-ai-usage-og-white.png)
+
 The dashboard shows:
 
 - Claude Code weekly usage, five-hour usage, and Fable weekly usage.

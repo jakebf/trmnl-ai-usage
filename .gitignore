@@ -1,6 +1,8 @@
 config.json
 .env
+.local-preview/
 __pycache__/
 *.pyc
 *.png
+!docs/trmnl-ai-usage-og-white.png
 state.json
