@@ -1,4 +1,4 @@
-<div class="layout layout--col gap--large">
+<div class="layout layout--col gap--large" style="gap: {% if claude2 %}10px{% else %}20px{% endif %};">
   <div class="grid">
     <div class="row">
       <div style="display: flex; align-items: stretch; gap: 28px; width: 100%;">
@@ -100,6 +100,47 @@
       </div>
     </div>
   </div>
+
+  {% if claude2 %}
+    <div class="divider"></div>
+
+    <div class="grid">
+      <div class="row">
+        <div style="display: flex; align-items: center; gap: 22px; width: 100%;">
+          <span class="label label--inverted" style="flex: 0 0 auto;">{{ claude2.label | default: "2ND ACCOUNT" }}</span>
+
+          <div style="flex: 1 1 0; min-width: 0;">
+            <span class="label">WEEKLY · {{ claude2.windows.weekly.used_percent | default: "—" }}% USED</span>
+            <div class="progress-bar progress-bar--small" style="width: 100%;">
+              <div class="track" style="position: relative;">
+                <div class="fill" style="width: {{ claude2.windows.weekly.used_percent | default: 0 }}%;"></div>
+                {% if claude2.windows.weekly.elapsed_percent %}
+                  <div style="position: absolute; left: calc({{ claude2.windows.weekly.elapsed_percent }}% - 4px); top: 0; bottom: 0; width: 5px; background: white; border-left: 2px solid black; border-right: 2px solid black; z-index: 2;"></div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div style="flex: 1 1 0; min-width: 0;">
+            <span class="label">FABLE · {{ claude2.windows.fable_weekly.used_percent | default: "—" }}% USED</span>
+            <div class="progress-bar progress-bar--small" style="width: 100%;">
+              <div class="track" style="position: relative;">
+                <div class="fill" style="width: {{ claude2.windows.fable_weekly.used_percent | default: 0 }}%;"></div>
+                {% if claude2.windows.fable_weekly.elapsed_percent %}
+                  <div style="position: absolute; left: calc({{ claude2.windows.fable_weekly.elapsed_percent }}% - 4px); top: 0; bottom: 0; width: 5px; background: white; border-left: 2px solid black; border-right: 2px solid black; z-index: 2;"></div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div style="flex: 0 0 auto; text-align: right; line-height: 1.2;">
+            <span class="label" style="display: block;">5-HOUR · {{ claude2.windows.five_hour.used_percent | default: "—" }}% USED</span>
+            <span class="description" style="display: block;">resets {{ claude2.windows.weekly.reset_compact | default: "—" }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 </div>
 
 <div class="title_bar">

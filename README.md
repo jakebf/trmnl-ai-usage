@@ -9,6 +9,8 @@ The dashboard shows:
 
 - Claude Code weekly usage, five-hour usage, and Fable weekly usage.
 - Codex weekly usage and available usage-reset credits.
+- An optional second Claude account's weekly, Fable, and five-hour usage in a
+  compact bottom strip.
 - Natural reset dates, days remaining, and an ahead-of-pace warning.
 - Progress bars where the fill is percentage used and the vertical marker is
   elapsed time in the quota window.
@@ -63,6 +65,45 @@ Protect it:
 chmod 600 ~/.config/trmnl-ai-usage/config.json
 ```
 
+## Second Claude account
+
+If you have more than one Claude account, the dashboard can show a second one in
+a compact strip below Codex.  The strip is hidden entirely unless the second
+account is configured, so the two-row layout is unchanged without it.
+
+Authenticate the second account without disturbing your primary login by giving
+it its own configuration directory:
+
+```sh
+CLAUDE_CONFIG_DIR=~/.claude-second claude setup-token
+```
+
+Add the printed token to `~/.config/trmnl-ai-usage/config.json`:
+
+```json
+{
+  "trmnl_webhook_url": "https://trmnl.com/api/custom_plugins/replace-with-your-private-plugin-id",
+  "claude_second_account": {
+    "label": "PERSONAL",
+    "oauth_token": "YOUR_CLAUDE_CODE_TOKEN"
+  }
+}
+```
+
+`label` is the chip printed at the left of the strip; keep it short.  Instead of
+`oauth_token` you may set `credentials_path` to a Claude configuration
+directory's credentials file, which is read on every run:
+
+```json
+"claude_second_account": {
+  "label": "PERSONAL",
+  "credentials_path": "~/.claude-second/.credentials.json"
+}
+```
+
+A stored `oauth_token` does not refresh itself.  If the strip starts reporting
+that the credentials are expired, run `setup-token` again and replace the value.
+
 Test collection without publishing:
 
 ```sh
@@ -95,6 +136,11 @@ journalctl --user -u trmnl-ai-usage.service -n 20 --no-pager
 
 The default cadence is every 15 minutes. To use another scheduler, run
 `usage_meter.py` as the same user that owns the Claude Code and Codex sessions.
+
+TRMNL caps webhook payloads at 2 KB, so the publisher sends only the fields
+`trmnl-markup.html` renders; `--dry-run` prints that published payload and
+reports its size.  The full collected snapshot, including fields that are not
+published, is kept in the state file.
 
 State is stored at:
 

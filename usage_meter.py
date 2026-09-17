@@ -243,23 +243,35 @@ def claude_model_limit(usage: dict[str, Any], display_name: str) -> dict[str, An
     return None
 
 
-def claude_meter() -> dict[str, Any]:
-    credentials = read_json(HOME / ".claude" / ".credentials.json")
-    oauth = credentials.get("claudeAiOauth")
-    if not isinstance(oauth, dict) or not isinstance(oauth.get("accessToken"), str):
-        raise MeterError("Claude Code OAuth login is unavailable")
+def claude_usage(access_token: str) -> dict[str, Any]:
+    """Fetch one Claude account's current quota windows."""
     status, usage = request_json(
         CLAUDE_USAGE_URL,
         headers={
-            "Authorization": f"Bearer {oauth['accessToken']}",
+            "Authorization": f"Bearer {access_token}",
             "Accept": "application/json",
             "User-Agent": "trmnl-ai-usage/1.0",
             "anthropic-version": "2023-06-01",
             "anthropic-beta": "oauth-2025-04-20",
         },
     )
+    if status in (401, 403):
+        raise MeterError("Claude credentials are expired or unauthorized")
     if status != 200:
         raise MeterError(f"Claude usage request returned HTTP {status}")
+    return usage
+
+
+def claude_credentials(path: Path) -> dict[str, Any]:
+    oauth = read_json(path).get("claudeAiOauth")
+    if not isinstance(oauth, dict) or not isinstance(oauth.get("accessToken"), str):
+        raise MeterError("Claude Code OAuth login is unavailable")
+    return oauth
+
+
+def claude_meter() -> dict[str, Any]:
+    oauth = claude_credentials(HOME / ".claude" / ".credentials.json")
+    usage = claude_usage(oauth["accessToken"])
     windows = {
         "five_hour": add_linear_pace(normalize_window(usage.get("five_hour")), 300),
         "weekly": add_linear_pace(normalize_window(usage.get("seven_day")), 10080),
@@ -270,6 +282,50 @@ def claude_meter() -> dict[str, Any]:
     return {
         "status": "ok",
         "plan": oauth.get("subscriptionType") or "Claude",
+        "windows": windows,
+        "checked_at": iso_now(),
+    }
+
+
+def slim_window(window: dict[str, Any] | None, fields: tuple[str, ...]) -> dict[str, Any] | None:
+    """Keep only the fields the compact secondary strip renders."""
+    if not isinstance(window, dict):
+        return None
+    kept = {field: window[field] for field in fields if window.get(field) is not None}
+    return kept or None
+
+
+def secondary_access_token(account: dict[str, Any]) -> str:
+    """Resolve a second Claude account's bearer token from configuration."""
+    token = account.get("oauth_token")
+    if isinstance(token, str) and token.strip():
+        return token.strip()
+    path = account.get("credentials_path")
+    if isinstance(path, str) and path:
+        return claude_credentials(Path(path).expanduser())["accessToken"]
+    raise MeterError("set oauth_token or credentials_path for the second Claude account")
+
+
+def claude_secondary_meter(account: dict[str, Any]) -> dict[str, Any]:
+    """Collect a second Claude account, trimmed to fit the TRMNL payload cap."""
+    usage = claude_usage(secondary_access_token(account))
+    windows = {
+        "weekly": slim_window(
+            add_linear_pace(normalize_window(usage.get("seven_day")), 10080),
+            ("used_percent", "elapsed_percent", "reset_compact"),
+        ),
+        "fable_weekly": slim_window(
+            add_linear_pace(claude_model_limit(usage, "Fable"), 10080),
+            ("used_percent", "elapsed_percent"),
+        ),
+        "five_hour": slim_window(normalize_window(usage.get("five_hour")), ("used_percent",)),
+    }
+    if not any(windows.values()):
+        raise MeterError("Claude did not return usage windows")
+    label = account.get("label")
+    return {
+        "status": "ok",
+        "label": label if isinstance(label, str) and label else "2ND ACCOUNT",
         "windows": windows,
         "checked_at": iso_now(),
     }
@@ -452,15 +508,20 @@ def codex_meter() -> dict[str, Any]:
 
 def unavailable(previous: Any, error: MeterError) -> dict[str, Any]:
     value = previous if isinstance(previous, dict) else {}
-    result = {key: value[key] for key in ("plan", "windows", "checked_at") if key in value}
+    result = {key: value[key] for key in ("plan", "label", "windows", "checked_at") if key in value}
     result["status"] = "unavailable"
     result["message"] = str(error)
     return result
 
 
-def collect(previous: dict[str, Any]) -> dict[str, Any]:
+def collect(previous: dict[str, Any], config: dict[str, Any] | None = None) -> dict[str, Any]:
+    collectors: list[tuple[str, Any]] = [("claude", claude_meter), ("codex", codex_meter)]
+    second = (config or {}).get("claude_second_account")
+    if isinstance(second, dict):
+        collectors.append(("claude2", lambda: claude_secondary_meter(second)))
+
     providers: dict[str, Any] = {}
-    for key, collector in (("claude", claude_meter), ("codex", codex_meter)):
+    for key, collector in collectors:
         try:
             providers[key] = collector()
         except MeterError as error:
@@ -479,8 +540,40 @@ def load_state() -> dict[str, Any]:
         return {}
 
 
+# TRMNL caps webhook payloads at 2 KB, so publish only what `trmnl-markup.html`
+# renders.  `state.json` still keeps every collected field for debugging.
+PUBLISHED_PROVIDER_FIELDS = ("status", "plan", "label", "message", "usage_resets")
+PUBLISHED_WINDOW_FIELDS = (
+    "used_percent",
+    "elapsed_percent",
+    "reset_friendly",
+    "reset_compact",
+    "reset_countdown",
+    "pace_short",
+)
+
+
+def published_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
+    published: dict[str, Any] = {}
+    for key, value in snapshot.items():
+        if not isinstance(value, dict) or "windows" not in value:
+            published[key] = value
+            continue
+        provider = {field: value[field] for field in PUBLISHED_PROVIDER_FIELDS if field in value}
+        windows = {}
+        for name, window in value["windows"].items():
+            if not isinstance(window, dict):
+                continue
+            kept = {f: window[f] for f in PUBLISHED_WINDOW_FIELDS if window.get(f) is not None}
+            if kept:
+                windows[name] = kept
+        provider["windows"] = windows
+        published[key] = provider
+    return published
+
+
 def trmnl_payload(snapshot: dict[str, Any]) -> dict[str, Any]:
-    return {"merge_variables": snapshot}
+    return {"merge_variables": published_snapshot(snapshot)}
 
 
 def publish(webhook_url: str, snapshot: dict[str, Any]) -> None:
@@ -503,15 +596,25 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=CONFIG_PATH, help="path to configuration JSON")
     args = parser.parse_args()
 
+    try:
+        config = read_json(args.config)
+    except MeterError as error:
+        if not args.dry_run:
+            print(f"trmnl-ai-usage: {error}", file=sys.stderr)
+            return 2
+        config = {}
+
     previous = load_state()
-    snapshot = collect(previous)
+    snapshot = collect(previous, config)
     atomic_write_json(STATE_PATH, snapshot)
     if args.dry_run:
-        print(json.dumps(snapshot, indent=2, sort_keys=True))
+        published = published_snapshot(snapshot)
+        print(json.dumps(published, indent=2, sort_keys=True))
+        size = len(json.dumps(trmnl_payload(snapshot), separators=(",", ":")).encode("utf-8"))
+        print(f"payload: {size} of 2048 bytes", file=sys.stderr)
         return 0
 
     try:
-        config = read_json(args.config)
         webhook_url = config.get("trmnl_webhook_url")
         if not isinstance(webhook_url, str) or not webhook_url.startswith("https://"):
             raise MeterError(f"set trmnl_webhook_url in {args.config}")
