@@ -2,6 +2,6 @@
   "trmnl_webhook_url": "https://trmnl.com/api/custom_plugins/replace-with-your-private-plugin-id",
   "claude_second_account": {
     "label": "PERSONAL",
-    "oauth_token": "YOUR_CLAUDE_CODE_TOKEN"
+    "credentials_path": "~/.claude-second/.credentials.json"
   }
 }

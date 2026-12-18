@@ -71,38 +71,39 @@ If you have more than one Claude account, the dashboard can show a second one in
 a compact strip below Codex.  The strip is hidden entirely unless the second
 account is configured, so the two-row layout is unchanged without it.
 
-Authenticate the second account without disturbing your primary login by giving
-it its own configuration directory:
+> **Do not use `claude setup-token` for this.**  Tokens it prints are scoped for
+> inference only, and the usage endpoint rejects them with HTTP 403
+> `OAuth token does not meet scope requirement user:profile`.  The strip then
+> reports the account as expired or unauthorized even though the token is valid.
+
+Sign the second account in with a full interactive login, in its own
+configuration directory so your primary login is not disturbed:
 
 ```sh
-CLAUDE_CONFIG_DIR=~/.claude-second claude setup-token
+CLAUDE_CONFIG_DIR=~/.claude-second claude
+# then run /login inside Claude Code and choose the second account
 ```
 
-Add the printed token to `~/.config/trmnl-ai-usage/config.json`:
+Point `~/.config/trmnl-ai-usage/config.json` at that directory's credentials
+file, which is read on every run:
 
 ```json
 {
   "trmnl_webhook_url": "https://trmnl.com/api/custom_plugins/replace-with-your-private-plugin-id",
   "claude_second_account": {
     "label": "PERSONAL",
-    "oauth_token": "YOUR_CLAUDE_CODE_TOKEN"
+    "credentials_path": "~/.claude-second/.credentials.json"
   }
 }
 ```
 
-`label` is the chip printed at the left of the strip; keep it short.  Instead of
-`oauth_token` you may set `credentials_path` to a Claude configuration
-directory's credentials file, which is read on every run:
+`label` is the chip printed at the left of the strip; keep it short.
 
-```json
-"claude_second_account": {
-  "label": "PERSONAL",
-  "credentials_path": "~/.claude-second/.credentials.json"
-}
-```
-
-A stored `oauth_token` does not refresh itself.  If the strip starts reporting
-that the credentials are expired, run `setup-token` again and replace the value.
+The access token in that file lasts only about eight hours, and this publisher
+does not refresh it.  Claude Code refreshes it whenever it runs with that
+`CLAUDE_CONFIG_DIR`, so the strip stays current only while that login is in
+regular use.  An `oauth_token` key is also accepted, but it has the same scope
+requirement and never refreshes, so it is useful mainly for testing.
 
 Test collection without publishing:
 
