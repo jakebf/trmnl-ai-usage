@@ -152,6 +152,25 @@ State is stored at:
 The last snapshot is retained so the display can preserve recent values when
 one provider is temporarily unavailable.
 
+## Docker
+
+The `Dockerfile` packages the publisher for hosts that run their jobs in containers. Run it
+as the user whose CLIs are signed in, with that user's paths mounted at the same places and
+`HOME` set to match:
+
+```sh
+docker build -t trmnl-ai-usage .
+docker run --rm --user "$(id -u):$(id -g)" -e HOME="$HOME" \
+  -v "$HOME/.claude/.credentials.json:$HOME/.claude/.credentials.json:ro" \
+  -v "$HOME/.codex:$HOME/.codex" \
+  -v "$HOME/.config/trmnl-ai-usage:$HOME/.config/trmnl-ai-usage:ro" \
+  -v "$HOME/.local/state/trmnl-ai-usage:$HOME/.local/state/trmnl-ai-usage" \
+  trmnl-ai-usage
+```
+
+`~/.codex` is writable because Codex's app server refreshes its login there. Create the state
+folder first. A second Claude account read from a credentials file needs that file mounted too.
+
 ## Refreshing markup safely
 
 TRMNL renders plugin markup separately from device delivery:
@@ -190,4 +209,5 @@ trmnl-markup.html
 systemd/
   trmnl-ai-usage.service
   trmnl-ai-usage.timer
+Dockerfile
 ```
